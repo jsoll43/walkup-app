@@ -1,3 +1,4 @@
+import { ensureSpringSamples } from "./baseballSpringSamples.js";
 import { ensureNovemberWeekSamples } from "./baseballNovemberWeek.js";
 // One-time, clearly labeled demonstration schedule requested for Nov 2-Dec 1, 2026.
 // Everything is confined to baseball tables. No passwords, alerts, or BGSL rows change.
@@ -253,6 +254,7 @@ export async function ensureBaseballSampleData(env) {
   await shiftSampleDatesOneWeek(env);
   await ensureNovemberWeekSamples(env, buildBaseballSampleReservations(), buildBubbleSampleReservations());
   await clarifySampleConflictTeams(env);
+  await ensureSpringSamples(env, buildBaseballSampleReservations(), buildBubbleSampleReservations());
 }
 
 async function seedSampleVersion(env, version, events, scope) {

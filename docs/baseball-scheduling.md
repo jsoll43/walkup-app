@@ -114,3 +114,14 @@ Pages Functions.
 
 The header logo is an image-generated cartoon of the three supplied Barrington
 baseball caps. The page uses muted mustard yellow and royal blue lettering.
+
+### Winter and spring demonstration extension
+
+The additive `bll-winter-spring-20261209-20270315-v1` seed repeats the established
+field/game/practice mix and Bubble sessions from December 9 through March 15,
+2027. Each calendar week includes an ordinary pending request and a different-age
+conflict request on separate days, including partial weeks. Existing bookings
+take priority, and older examples remain untouched. Stable `bll_spring_` IDs and
+a completion marker prevent duplicate creation or restoration after review or
+deletion. No notifications are sent. `BASEBALL_SPRING_SAMPLES=off` disables the
+extension in historical test fixtures.

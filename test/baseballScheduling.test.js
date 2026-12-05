@@ -37,7 +37,7 @@ function database() {
       return results;
     } catch (error) { sqlite.exec("ROLLBACK"); throw error; }
   } };
-  return {sqlite, statements, env:{DB, ADMIN_KEY:"local-test-admin", BASEBALL_SAMPLE_DATA:"off", BASEBALL_SAMPLE_SHIFT:"off", BASEBALL_EXTRA_WEEK:"off"}};
+  return {sqlite, statements, env:{DB, ADMIN_KEY:"local-test-admin", BASEBALL_SAMPLE_DATA:"off", BASEBALL_SAMPLE_SHIFT:"off", BASEBALL_EXTRA_WEEK:"off", BASEBALL_SPRING_SAMPLES:"off"}};
 }
 
 function request(body, role = "requester", key = "", method = "POST", owner = "local-request-owner-00000001") {
@@ -558,5 +558,36 @@ test("existing same-age sample conflicts become different-age requests without c
   const snapshot=sqlite.prepare("SELECT * FROM baseball_field_requests ORDER BY id").all();
   await baseball.loadSchedulingState(env);
   assert.deepEqual(sqlite.prepare("SELECT * FROM baseball_field_requests ORDER BY id").all(),snapshot);
+  sqlite.close();
+});
+
+
+test("spring examples extend through March 15 with separate-age weekly conflicts and softball-safe Bubble slots", async () => {
+  const {sqlite,env}=database();env.BASEBALL_SAMPLE_DATA="on";delete env.BASEBALL_SAMPLE_SHIFT;
+  await baseball.loadSchedulingState(env);
+  const before=sqlite.prepare("SELECT * FROM baseball_field_reservations ORDER BY id").all();
+  delete env.BASEBALL_SPRING_SAMPLES;
+  const state=await baseball.loadSchedulingState(env);
+  const added=state.reservations.filter(x=>x.id.startsWith("bll_spring_"));
+  assert.ok(added.length>200);
+  assert.equal(added.map(x=>x.date).sort()[0],"2026-12-09");
+  assert.equal(added.map(x=>x.date).sort().at(-1),"2027-03-15");
+  assert.ok(added.every(x=>x.endTime===client.deriveReservationEndTime(x.startTime)));
+  assert.ok(added.filter(x=>x.field==="bubble").every(x=>!client.bubbleBookingError(x.field,x.date)));
+  for(const row of before) assert.deepEqual(sqlite.prepare("SELECT * FROM baseball_field_reservations WHERE id=?").get(row.id),row);
+  const weeks=new Set(added.map(x=>client.getWeekStart(x.date)));
+  for(const week of weeks) {
+    const requests=state.pendingRequests.filter(x=>x.id.startsWith("bll_spring_request_") && client.getWeekStart(x.date)===week);
+    assert.equal(requests.length,2);assert.equal(new Set(requests.map(x=>x.date)).size,2);
+    assert.equal(requests.filter(x=>x.displayStatus==="pending").length,1);
+    const conflict=requests.find(x=>x.displayStatus==="conflict");assert.ok(conflict);
+    assert.ok(state.reservations.some(x=>x.team!==conflict.team && x.date===conflict.date && x.field===conflict.field && x.startTime<conflict.endTime && x.endTime>conflict.startTime));
+  }
+  sqlite.prepare("DELETE FROM baseball_field_reservations WHERE id=?").run(added[0].id);
+  const req=state.pendingRequests.find(x=>x.id.startsWith("bll_spring_request_"));
+  sqlite.prepare("UPDATE baseball_field_requests SET status='denied' WHERE id=?").run(req.id);
+  await baseball.loadSchedulingState(env);
+  assert.equal(sqlite.prepare("SELECT id FROM baseball_field_reservations WHERE id=?").get(added[0].id),undefined);
+  assert.equal(sqlite.prepare("SELECT status FROM baseball_field_requests WHERE id=?").get(req.id).status,"denied");
   sqlite.close();
 });
