@@ -264,9 +264,9 @@ export function scheduleEntriesOverlap(a, b) {
   if (a.date !== b.date || a.field !== b.field) return false;
 
   const startA = timeToMinutes(a.startTime);
-  const endA = startA + RESERVATION_DURATION_MINUTES;
+  const endA = a.endTime === "24:00" ? 24 * 60 : startA + RESERVATION_DURATION_MINUTES;
   const startB = timeToMinutes(b.startTime);
-  const endB = startB + RESERVATION_DURATION_MINUTES;
+  const endB = b.endTime === "24:00" ? 24 * 60 : startB + RESERVATION_DURATION_MINUTES;
 
   if (![startA, endA, startB, endB].every(Number.isFinite)) return false;
   return intervalsOverlap(startA, endA, startB, endB);
@@ -537,6 +537,14 @@ function parseConflictDetails(value) {
   }
 }
 
+function getScheduledEndTime(row) {
+  // Full-day tournament holds are set by the league directly in D1.
+  if (row.reservation_type === "tournament" && row.start_time === "00:00" && row.end_time === "24:00") {
+    return row.end_time;
+  }
+  return deriveReservationEndTime(row.start_time);
+}
+
 function rowToReservation(row) {
   return {
     id: row.id,
@@ -546,7 +554,7 @@ function rowToReservation(row) {
     reservationType: row.reservation_type || "other",
     date: row.date,
     startTime: row.start_time,
-    endTime: deriveReservationEndTime(row.start_time),
+    endTime: getScheduledEndTime(row),
     status: row.status,
     notes: "",
     createdByRole: row.created_by_role || "",
@@ -566,7 +574,7 @@ function rowToRequest(row) {
     reservationType: row.reservation_type || "other",
     date: row.date,
     startTime: row.start_time,
-    endTime: deriveReservationEndTime(row.start_time),
+    endTime: getScheduledEndTime(row),
     notes: "",
     status: row.status,
     hasConflict: !!row.has_conflict,
@@ -587,7 +595,8 @@ function describeScheduleItem(entry, kind) {
       ? "blocked time"
       : "approved reservation";
 
-  return `${label} on ${fieldLabel(entry?.field)} from ${entry?.startTime} to ${entry?.endTime} (${statusLabel})`;
+  const time = entry?.endTime === "24:00" ? "all day" : `from ${entry?.startTime} to ${entry?.endTime}`;
+  return `${label} on ${fieldLabel(entry?.field)} ${time} (${statusLabel})`;
 }
 
 function sortReservations(list) {

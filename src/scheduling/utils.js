@@ -122,6 +122,7 @@ export function deriveReservationEndTime(startTime) {
 }
 
 export function formatTimeRange(startTime, endTime) {
+  if (startTime === "00:00" && endTime === "24:00") return "All day";
   const resolvedEndTime = endTime || deriveReservationEndTime(startTime);
   return `${formatTimeLabel(startTime)} - ${formatTimeLabel(resolvedEndTime)}`;
 }
@@ -169,7 +170,7 @@ export function getConflictsForDraft(draft, calendarItems) {
     .filter((item) => item.date === date && item.field === field)
     .filter((item) => {
       const otherStart = timeToMinutes(item.startTime);
-      const otherEnd = otherStart + RESERVATION_DURATION_MINUTES;
+      const otherEnd = item.endTime === "24:00" ? 24 * 60 : otherStart + RESERVATION_DURATION_MINUTES;
       return Number.isFinite(otherStart) && Number.isFinite(otherEnd) && startMinutes < otherEnd && endMinutes > otherStart;
     })
     .map((item) => {
@@ -180,6 +181,6 @@ export function getConflictsForDraft(draft, calendarItems) {
           ? "blocked time"
           : "approved reservation";
 
-      return `${item.title || item.team} on ${item.field === "major" ? "Major Field" : "Minor Field"} from ${formatTimeLabel(item.startTime)} to ${formatTimeLabel(item.endTime)} (${statusLabel})`;
+      return `${item.title || item.team} on ${item.field === "major" ? "Major Field" : "Minor Field"} (${formatTimeRange(item.startTime, item.endTime)}, ${statusLabel})`;
     });
 }

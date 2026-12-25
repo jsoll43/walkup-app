@@ -184,7 +184,7 @@ function buildDayEntries(items, cellWidth, cellHeight) {
 function buildEntryText(item) {
   const status = getStatusKey(item);
   const statusSuffix = getStatusSuffix(status);
-  const parts = [formatTimeLabel(item.startTime), getFieldShortLabel(item.field), getItemLabel(item)];
+  const parts = [item.endTime === "24:00" ? "All day" : formatTimeLabel(item.startTime), getFieldShortLabel(item.field), getItemLabel(item)];
   if (statusSuffix) parts.push(`[${statusSuffix}]`);
   return parts.join(" ");
 }

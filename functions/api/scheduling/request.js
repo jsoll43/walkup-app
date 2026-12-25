@@ -54,7 +54,7 @@ export const onRequestPost = async ({ request, env }) => {
         date: reservation.date,
         startTime: reservation.startTime,
         endTime: reservation.endTime,
-        reservationType: "other",
+        reservationType: reservation.reservationType,
         notes: "",
         status: "pending",
         requestedBy: auth.requestedBy,

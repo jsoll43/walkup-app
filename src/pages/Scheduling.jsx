@@ -187,7 +187,7 @@ function ScheduleEventCard({ item, isSelected, onSelect }) {
       onClick={() => onSelect(item)}
     >
       <div className="schedule-block-topline">
-        <div className="schedule-block-time">{formatTimeLabel(item.startTime)}</div>
+        <div className="schedule-block-time">{item.endTime === "24:00" ? "All day" : formatTimeLabel(item.startTime)}</div>
         <StatusPill status={status} />
       </div>
       <div className="schedule-block-title">{itemPrimaryLabel(item)}</div>
@@ -1653,7 +1653,7 @@ export default function Scheduling() {
           <div className="cardTitle" style={{ color: "rgba(255,255,255,0.75)" }}>League Operations</div>
           <h1 className="scheduling-page-title">Field Scheduling</h1>
           <div className="scheduling-page-subtitle">
-            Weekly field reservations on desktop, day timeline on mobile, and a shared approval queue for coach requests. Each reservation holds a fixed 90-minute block.
+            View field reservations and submit 90-minute coach requests for board approval.
           </div>
         </div>
 
